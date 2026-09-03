@@ -203,6 +203,30 @@ const { state, actions } = store( 'ollie/mega-menu', {
 				menu.style.overflowY = '';
 			}
 		},
+		// Hoist a drop shadow from the menu's first top-level block onto the
+		// menu container itself. The container clips its contents
+		// (overflow-y: auto for tall menus), so a shadow set on a block
+		// inside the template would otherwise be cut off at the edges.
+		// Computed styles resolve shadow presets to their final values.
+		hoistMenuShadow( menu ) {
+			const firstBlock = [ ...menu.children ].find(
+				( el ) =>
+					! el.classList.contains( 'menu-container__close-button' )
+			);
+			if ( ! firstBlock ) return;
+
+			const blockStyle = window.getComputedStyle( firstBlock );
+			const shadow = blockStyle.boxShadow;
+			if ( ! shadow || shadow === 'none' ) return;
+
+			menu.style.boxShadow = shadow;
+			// Match the block's rounding so the hoisted shadow follows the
+			// same shape.
+			if ( blockStyle.borderRadius && blockStyle.borderRadius !== '0px' ) {
+				menu.style.borderRadius = blockStyle.borderRadius;
+			}
+			firstBlock.style.boxShadow = 'none';
+		},
 		// Apply appropriate width to menu based on its type
 		applyMenuWidth( menu ) {
 			if ( menuUtils.hasWidthClass( menu, 'custom' ) ) {
@@ -294,6 +318,7 @@ const { state, actions } = store( 'ollie/mega-menu', {
 			actions.applyMobileBackgroundColor( menu );
 			actions.applyMenuWidth( menu );
 			actions.applyMaxHeight( menu );
+			actions.hoistMenuShadow( menu );
 
 			// Determine justification
 			const justification = actions.determineJustification(
