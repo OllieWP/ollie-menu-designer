@@ -7,7 +7,7 @@ import { InspectorControls, useStyleOverride as _useStyleOverride } from '@wordp
 // Fallback for WP < 6.7 where useStyleOverride doesn't exist.
 // Pre-6.7 editors aren't iframed, so document.head styles cover the canvas.
 const useStyleOverride = _useStyleOverride || function () {};
-import { PanelBody, ToggleControl, TextControl } from '@wordpress/components';
+import { PanelBody } from '@wordpress/components';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { addFilter } from '@wordpress/hooks';
 import { createInterpolateElement, useEffect } from '@wordpress/element';
@@ -21,10 +21,15 @@ import TemplateSelector from '../components/TemplateSelector';
 import MenuDesignerGuide from '../components/MenuDesignerGuide';
 import useTemplateCreation from '../hooks/useTemplateCreation';
 import MobileMenuColorControls from './mobile-menu-color-controls';
+import { MoveToOverlayNotice, OverlayPanelControls } from './move-to-overlay';
 
 /**
  * Add mobile menu controls to the navigation block
  */
+// Navigation blocks selected right now, by client ID (see the wording
+// filter at the end).
+const selectedNavigations = new Set();
+
 const withMobileMenuControls = createHigherOrderComponent( ( BlockEdit ) => {
 	return ( props ) => {
 		const { name, attributes, setAttributes } = props;
@@ -34,13 +39,25 @@ const withMobileMenuControls = createHigherOrderComponent( ( BlockEdit ) => {
 			return <BlockEdit { ...props } />;
 		}
 
+		// Noted during render, before core's edit below asks for its
+		// strings, so the wording filter at the end of this file knows a
+		// Navigation block is selected (in whichever editor's store).
+		if ( props.isSelected ) {
+			selectedNavigations.add( props.clientId );
+		} else {
+			selectedNavigations.delete( props.clientId );
+		}
+		// And forgotten when the block goes (removed while selected).
+		useEffect(
+			() => () => selectedNavigations.delete( props.clientId ),
+			[ props.clientId ]
+		);
+
 		const {
 			mobileMenuSlug,
 			mobileMenuBackgroundColor,
 			mobileIconBackgroundColor,
 			mobileIconColor,
-			mobileMenuBreakpointEnabled,
-			mobileMenuBreakpoint
 		} = attributes;
 
 		// Check if menu templates are available
@@ -121,9 +138,13 @@ const withMobileMenuControls = createHigherOrderComponent( ( BlockEdit ) => {
 				<BlockEdit { ...props } />
 				<InspectorControls group="settings">
 					<PanelBody
-						title={ __( 'Mobile Menu', 'ollie-menu-designer' ) }
-						initialOpen={ true }
+						title={ __( 'Mobile Menu (Retired)', 'ollie-menu-designer' ) }
+						initialOpen={ !! mobileMenuSlug }
 					>
+						<MoveToOverlayNotice
+							mobileMenuSlug={ mobileMenuSlug }
+							setAttributes={ setAttributes }
+						/>
 						<MenuDesignerGuide />
 						<TemplateSelector
 							value={ mobileMenuSlug }
@@ -194,38 +215,13 @@ const withMobileMenuControls = createHigherOrderComponent( ( BlockEdit ) => {
 							}
 							previewBackgroundColor={ mobileMenuBackgroundColor }
 						/>
-						<ToggleControl
-							label={ __( 'Change mobile menu breakpoint', 'ollie-menu-designer' ) }
-							checked={ mobileMenuBreakpointEnabled || false }
-							onChange={ ( value ) =>
-								setAttributes( { mobileMenuBreakpointEnabled: value } )
-							}
-							help={ mobileMenuBreakpointEnabled ? __( 'Set a custom breakpoint for when the mobile menu appears. Default is 600px.', 'ollie-menu-designer' ) : '' }
-						/>
-						{ mobileMenuBreakpointEnabled && (
-							<TextControl
-								label={ __( 'Breakpoint (px)', 'ollie-menu-designer' ) }
-								type="number"
-								value={ mobileMenuBreakpoint !== undefined ? mobileMenuBreakpoint : '' }
-								placeholder="600"
-								onChange={ ( value ) => {
-									// Allow empty value for easier editing
-									if ( value === '' ) {
-										setAttributes( { mobileMenuBreakpoint: undefined } );
-										return;
-									}
-									const numValue = parseInt( value, 10 );
-									if ( ! isNaN( numValue ) ) {
-										setAttributes( { mobileMenuBreakpoint: numValue } );
-									}
-								} }
-								help={ __( 'Mobile menu will appear below this screen width. Default: 600px', 'ollie-menu-designer' ) }
-								min={ 200 }
-								max={ 2000 }
-							/>
-						) }
 					</PanelBody>
 				</InspectorControls>
+				<OverlayPanelControls
+					isSelected={ props.isSelected }
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+				/>
 				<InspectorControls group="color">
 					<MobileMenuColorControls
 						attributes={ attributes }
@@ -301,4 +297,65 @@ addFilter(
 	'editor.BlockEdit',
 	'menu-designer/with-mobile-menu-controls',
 	withMobileMenuControls
+);
+
+// Core's Overlay panel calls it the overlay; people moving over from
+// Menu Designer know it as the mobile menu. Just the wording, through
+// core's own strings (matched in English, whatever the site's language),
+// and only while a Navigation block is selected: "Overlay" is also the
+// Cover block's color setting. The selection comes from the block itself
+// (selectedNavigations), since an editor may keep its own store.
+const MOBILE_MENU_WORDING = {
+	Overlay: __( 'Mobile Menu', 'ollie-menu-designer' ),
+	'Overlay Visibility': __( 'Mobile Menu Visibility', 'ollie-menu-designer' ),
+	'Configure overlay visibility': __(
+		'Configure mobile menu visibility',
+		'ollie-menu-designer'
+	),
+	'Collapses the navigation options in a menu icon opening an overlay.': __(
+		'Collapses the navigation options in a menu icon opening a mobile menu.',
+		'ollie-menu-designer'
+	),
+	'Configure the visual appearance of the button that toggles the overlay menu.':
+		__(
+			'Configure the visual appearance of the button that toggles the mobile menu.',
+			'ollie-menu-designer'
+		),
+	'Overlay template': __( 'Mobile menu template', 'ollie-menu-designer' ),
+	'Select an overlay for navigation.': __(
+		'Select a mobile menu for navigation.',
+		'ollie-menu-designer'
+	),
+	'An overlay template allows you to customize the appearance of the dialog that opens when the menu button is pressed.':
+		__(
+			'A mobile menu template allows you to customize the appearance of the menu that opens when the menu button is pressed.',
+			'ollie-menu-designer'
+		),
+	'Create overlay': __( 'Create mobile menu', 'ollie-menu-designer' ),
+	'Create new overlay template': __(
+		'Create new mobile menu template',
+		'ollie-menu-designer'
+	),
+	'Edit overlay': __( 'Edit mobile menu', 'ollie-menu-designer' ),
+	/* translators: %s: the mobile menu template's name. */
+	'Edit overlay: %s': __( 'Edit mobile menu: %s', 'ollie-menu-designer' ),
+	'No overlays found.': __( 'No mobile menus found.', 'ollie-menu-designer' ),
+	'An error occurred while creating the overlay.': __(
+		'An error occurred while creating the mobile menu.',
+		'ollie-menu-designer'
+	),
+	'The selected overlay template part is missing or has been deleted. <clearButton>Reset to default overlay</clearButton> or <createButton>create a new overlay</createButton>.':
+		__(
+			'The selected mobile menu template is missing or has been deleted. <clearButton>Reset to the default mobile menu</clearButton> or <createButton>create a new mobile menu</createButton>.',
+			'ollie-menu-designer'
+		),
+};
+
+addFilter(
+	'i18n.gettext_default',
+	'menu-designer/mobile-menu-wording',
+	( translation, text ) =>
+		selectedNavigations.size && Object.hasOwn( MOBILE_MENU_WORDING, text )
+			? MOBILE_MENU_WORDING[ text ]
+			: translation
 );

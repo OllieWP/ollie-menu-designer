@@ -188,10 +188,10 @@ function inject_mobile_menu_content( $content, $mobile_menu_slug ) {
  *
  * @param string $nav_id Navigation block ID.
  * @param array  $menu_attrs Menu attributes.
- * @param bool   $has_mobile_menu Whether there's a mobile menu.
+ * @param bool   $fills_overlay Whether the background color fills the open overlay.
  * @return array CSS rules.
  */
-function generate_css_rules( $nav_id, $menu_attrs, $has_mobile_menu ) {
+function generate_css_rules( $nav_id, $menu_attrs, $fills_overlay ) {
 	$css_rules = array();
 	$escaped_id = esc_attr( $nav_id );
 	
@@ -207,8 +207,8 @@ function generate_css_rules( $nav_id, $menu_attrs, $has_mobile_menu ) {
 		);
 	}
 	
-	// Background color only applies with mobile menu
-	if ( $menu_attrs['background_color'] && $has_mobile_menu ) {
+	// Background color fills the open overlay: a mobile menu, or core's overlay template part
+	if ( $menu_attrs['background_color'] && $fills_overlay ) {
 		$css_rules[] = sprintf(
 			'#%1$s .wp-block-navigation__responsive-container.is-menu-open { background-color: %2$s !important; }',
 			$escaped_id,
@@ -277,8 +277,12 @@ function add_mobile_menu_to_navigation( $block_content, $block ) {
 	$attributes = $block['attrs'] ?? array();
 	$menu_attrs = get_mobile_menu_attributes( $attributes );
 	$has_mobile_menu = ! empty( $menu_attrs['mobile_menu_slug'] );
+	// Core's overlay template part (the overlay attribute) leaves the overlay
+	// itself transparent, so the page shows around the part; the background
+	// color fills it, as it does a mobile menu.
+	$fills_overlay = $has_mobile_menu || ! empty( $attributes['overlay'] );
 	$has_breakpoint = $menu_attrs['breakpoint_enabled'] && $menu_attrs['breakpoint'];
-	$has_colors = $menu_attrs['icon_background_color'] || $menu_attrs['icon_color'] || ( $menu_attrs['background_color'] && $has_mobile_menu );
+	$has_colors = $menu_attrs['icon_background_color'] || $menu_attrs['icon_color'] || ( $menu_attrs['background_color'] && $fills_overlay );
 	
 	// Early return if nothing to do
 	if ( ! $has_mobile_menu && ! $has_colors && ! $has_breakpoint ) {
@@ -298,7 +302,7 @@ function add_mobile_menu_to_navigation( $block_content, $block ) {
 	// Add inline CSS for colors and/or breakpoint if needed
 	if ( $has_colors || $has_breakpoint ) {
 		$nav_id = 'nav-' . wp_unique_id();
-		$css_rules = generate_css_rules( $nav_id, $menu_attrs, $has_mobile_menu );
+		$css_rules = generate_css_rules( $nav_id, $menu_attrs, $fills_overlay );
 		$modified_content = add_inline_styles( $modified_content, $css_rules, $nav_id );
 	}
 
