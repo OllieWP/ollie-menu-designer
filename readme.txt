@@ -4,7 +4,7 @@ Donate link: https://olliewp.com
 Tags: mobile menu, dropdown menu, navigation, block, mega menu
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 0.3.5
+Stable tag: 0.4.0
 Requires PHP: 7.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -140,6 +140,13 @@ While Ollie Menu Designer gives you extensive design control through blocks and 
 8. Design any style of navigation - from simple dropdowns to complex mega menus with rich content.
 
 == Changelog ==
+
+= 0.4.0 =
+* Mobile menus are moving to WordPress's own mobile menu (the Navigation overlay). A notice in the Mobile Menu panel explains the change, and Move my mobile menu copies an existing mobile menu into an overlay template in one click
+* Menu Designer's panel is now Mobile Menu (Retired) and starts collapsed when no mobile menu is set
+* Core's Overlay panel now says Mobile Menu throughout
+* Simpler mobile menu settings: one Breakpoint (px) field (existing custom breakpoints keep working) and one Menu button choice (two lines, three lines, or Text)
+* The mobile menu background now fills the core navigation overlay too
 
 = 0.3.5 =
 * Fix drop shadows on mega menu content getting clipped by the dropdown — shadows now render on the dropdown container itself
