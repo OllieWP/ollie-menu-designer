@@ -3,8 +3,8 @@ Contributors: mmcalister, patrickposner
 Donate link: https://olliewp.com
 Tags: mobile menu, dropdown menu, navigation, block, mega menu
 Requires at least: 6.5
-Tested up to: 7.1
-Stable tag: 0.4.0
+Tested up to: 7.2
+Stable tag: 0.4.1
 Requires PHP: 7.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -140,6 +140,9 @@ While Ollie Menu Designer gives you extensive design control through blocks and 
 8. Design any style of navigation - from simple dropdowns to complex mega menus with rich content.
 
 == Changelog ==
+
+= 0.4.1 =
+* Fix dropdown menus opening at the wrong width, spacing and alignment on page load in WordPress 7.2 and newer Gutenberg versions, until the window was resized
 
 = 0.4.0 =
 * Mobile menus are moving to WordPress's own mobile menu (the Navigation overlay). A notice in the Mobile Menu panel explains the change, and Move my mobile menu copies an existing mobile menu into an overlay template in one click
