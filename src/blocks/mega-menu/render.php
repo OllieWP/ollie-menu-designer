@@ -98,7 +98,7 @@ $allowed_html = array(
 	data-wp-on--mouseenter="actions.handleMouseEnter"
 	data-wp-on--mouseleave="actions.handleMouseLeave"
 	data-wp-watch="callbacks.initMenu"
-	data-wp-watch--layout="callbacks.initMenuLayout"
+	data-wp-watch---layout="callbacks.initMenuLayout"
 	data-wp-on-window--resize="actions.handleResize"
 >
 	<?php
