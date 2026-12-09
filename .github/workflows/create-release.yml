@@ -9,9 +9,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version_check.outputs.version }}
+      needs_release: ${{ steps.version_check.outputs.needs_release }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -51,9 +58,9 @@ jobs:
       - name: Extract release notes from changelog
         if: steps.version_check.outputs.needs_release == 'true'
         id: changelog
+        env:
+          VERSION: ${{ steps.version_check.outputs.version }}
         run: |
-          VERSION="${{ steps.version_check.outputs.version }}"
-
           # Pull the changelog entry matching this version from readme.txt
           NOTES=$(awk -v ver="$VERSION" '
             $0 == "= " ver " =" { found = 1; next }
@@ -108,6 +115,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version_check.outputs.version }}
+          target_commitish: ${{ github.sha }}
           name: Menu Designer v${{ steps.version_check.outputs.version }}
           body: ${{ steps.changelog.outputs.notes }}
           draft: false
@@ -115,3 +123,50 @@ jobs:
           files: menu-designer.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    name: Deploy to WordPress.org
+    needs: release
+    if: >-
+      github.ref == 'refs/heads/main' && needs.release.outputs.version != '' &&
+      (needs.release.outputs.needs_release == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: wordpress.org
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+    steps:
+      - name: Download and verify the published plugin ZIP
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > release.json
+          tag=$(jq -r '.tag_name' release.json)
+          if [[ "$tag" != "v$VERSION" ]]; then
+            echo "::error::Expected v$VERSION as the latest GitHub release, found $tag."
+            exit 1
+          fi
+
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern menu-designer.zip
+          digest=$(jq -er '.assets[] | select(.name == "menu-designer.zip") | .digest | select(startswith("sha256:"))' release.json)
+          echo "${digest#sha256:}  menu-designer.zip" > release.sha256
+          sha256sum --check release.sha256
+          unzip -q menu-designer.zip -d plugin
+
+          stable_tag=$(awk '/^Stable tag:/ { print $3; exit }' plugin/readme.txt)
+          plugin_version=$(awk '/^[[:space:]]*\* Version:/ { print $3; exit }' plugin/ollie-menu-designer.php)
+          if [[ "$stable_tag" != "$VERSION" || "$plugin_version" != "$VERSION" ]]; then
+            echo "::error::Expected $VERSION in both release headers, found stable tag '$stable_tag' and plugin version '$plugin_version'."
+            exit 1
+          fi
+
+      - name: Commit plugin to WordPress.org SVN
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SLUG: ollie-menu-designer
+          BUILD_DIR: ${{ runner.temp }}/plugin
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

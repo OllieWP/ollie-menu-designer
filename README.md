@@ -81,6 +81,12 @@ You can create custom starter patterns for menu templates to give users quick st
 
 The key requirement is the `Block Types: core/template-part/menu` line - this ensures your pattern appears as an option when creating new menu template parts.
 
+## Releasing
+
+Update the plugin `Version` in `ollie-menu-designer.php` and the `Stable tag` and changelog in `readme.txt`. When the new version reaches `main`, the **Create Release from Readme** workflow builds the GitHub release and deploys its ZIP to WordPress.org using the `wordpress.org` environment secrets `SVN_USERNAME` and `SVN_PASSWORD`.
+
+To retry WordPress.org deployment for the current release, run the same workflow manually on `main`. It reuses the published ZIP and skips an existing SVN tag.
+
 ## License
 
 Menu Designer is licensed under the GPL v3 or later - see the [LICENSE](LICENSE) file for details.
